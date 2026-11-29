@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VoxGuard Live Call Monitor</title>
+<style>
+  :root { --bg:#0f172a; --card:#1e293b; --text:#e2e8f0; --muted:#94a3b8; --safe:#16a34a; --warn:#d97706; --high:#dc2626; --ai:#a78bfa; --scam:#f472b6; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--text); padding:16px; }
+  h1 { font-size:1.4rem; margin:0 0 4px; }
+  .sub { color:var(--muted); font-size:.85rem; margin-bottom:14px; word-break:break-all; }
+  .controls { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; align-items:center; }
+  button, .filebtn { padding:12px 16px; border:0; border-radius:8px; font-size:1rem; cursor:pointer; color:#fff; background:#2563eb; }
+  button.stop { background:var(--high); }
+  button.ghost { background:#334155; }
+  button:disabled { opacity:.5; cursor:default; }
+  .banner { border-radius:12px; padding:18px; font-size:1.4rem; font-weight:700; text-align:center; margin-bottom:14px; background:#334155; transition:background .3s; }
+  .banner small { display:block; font-size:.9rem; font-weight:400; margin-top:4px; opacity:.9; }
+  .banner.SAFE { background:var(--safe); }
+  .banner.SUSPICIOUS { background:var(--warn); }
+  .banner.HIGH { background:var(--high); }
+  .grid { display:grid; grid-template-columns:1fr; gap:12px; }
+  @media (min-width:760px) { .grid { grid-template-columns:1fr 1fr; } .wide { grid-column:1 / -1; } }
+  .card { background:var(--card); border-radius:12px; padding:14px; }
+  .card h2 { font-size:.8rem; margin:0 0 8px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
+  .big { font-size:1.7rem; font-weight:700; }
+  .bar { height:10px; background:#334155; border-radius:6px; overflow:hidden; margin:8px 0; }
+  .bar > div { height:100%; transition:width .4s; }
+  .ai-bar { background:var(--ai); } .scam-bar { background:var(--scam); }
+  .transcript { min-height:70px; line-height:1.5; white-space:pre-wrap; }
+  .tags span { display:inline-block; background:#334155; border-radius:6px; padding:4px 8px; margin:3px 4px 0 0; font-size:.85rem; }
+  canvas { width:100%; height:200px; display:block; background:#0b1220; border-radius:8px; }
+  .legend { font-size:.85rem; color:var(--muted); margin-top:6px; }
+  .legend b { display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:middle; margin-right:4px; }
+  table { width:100%; border-collapse:collapse; font-size:.85rem; }
+  th, td { text-align:left; padding:6px 4px; border-bottom:1px solid #334155; vertical-align:top; }
+  th { color:var(--muted); font-weight:600; }
+  .pill { padding:2px 8px; border-radius:10px; font-size:.75rem; font-weight:700; }
+  .pill.SAFE { background:var(--safe); } .pill.SUSPICIOUS { background:var(--warn); } .pill.HIGH { background:var(--high); }
+  .status { color:var(--muted); font-size:.85rem; margin-top:12px; }
+  .error { color:#fca5a5; }
+  .empty { color:var(--muted); font-style:italic; }
+</style>
+</head>
+<body>
+<h1>VoxGuard Live Call Monitor</h1>
+<div class="sub">Analyses the call in 5-second chunks · <span id="endpoint"></span></div>
+
+<div class="controls">
+  <button id="startBtn">Start live analysis</button>
+  <button id="stopBtn" class="stop" disabled>Stop</button>
+  <label class="filebtn" style="background:#334155;">
+    Test with a file
+    <input type="file" id="fileInput" accept="audio/*" style="display:none">
+  </label>
+  <button id="exportBtn" class="ghost">Export session (JSON)</button>
+  <button id="resetBtn" class="ghost">Clear</button>
+</div>
+
+<div id="banner" class="banner">Waiting to start<small>Press "Start live analysis" or test with a file</small></div>
+
+<div class="grid">
+  <div class="card">
+    <h2>Voice</h2>
+    <div class="big" id="voiceType">—</div>
+    <div>Smoothed (3-chunk average): <span id="aiSmooth">—</span> · This chunk only: <span id="aiNow">—</span></div>
+    <div class="bar"><div class="ai-bar" id="aiBar" style="width:0%"></div></div>
+  </div>
+  <div class="card">
+    <h2>Scam language</h2>
+    <div class="big" id="fraudLevel">—</div>
+    <div>Fraud probability: <span id="fraudProb">—</span></div>
+    <div class="bar"><div class="scam-bar" id="fraudBar" style="width:0%"></div></div>
+    <div class="tags" id="indicators"></div>
+  </div>
+
+  <div class="card wide">
+    <h2>Risk over time</h2>
+    <canvas id="chart" width="900" height="260"></canvas>
+    <div class="legend">
+      <b style="background:var(--ai)"></b>AI voice probability &nbsp;
+      <b style="background:var(--scam)"></b>Scam probability &nbsp;
+      · dashed lines: 0.5 (suspicious) and 0.8 (AI flag)
+    </div>
+  </div>
+
+  <div class="card wide">
+    <h2>Live transcript</h2>
+    <div class="transcript" id="transcript">—</div>
+  </div>
+
+  <div class="card wide">
+    <h2>Why this verdict</h2>
+    <div id="reasons">—</div>
+    <div id="message" style="margin-top:6px;color:var(--muted)"></div>
+  </div>
+
+  <div class="card wide">
+    <h2>Session log</h2>
+    <div id="log"><div class="empty">No chunks analysed yet.</div></div>
+  </div>
+</div>
+
+<div class="status" id="status">Ready.</div>
+
+<script>
+// Phone use: open the page with ?api=https://your-tunnel-url/analyze-chunk (or http://LAN-IP:9000/analyze-chunk)
+const ENDPOINT = new URLSearchParams(location.search).get("api") || "http://localhost:9000/analyze-chunk";
+const CHUNK_SECONDS = 5;
+const $ = id => document.getElementById(id);
+$("endpoint").textContent = ENDPOINT;
+
+let stream = null, running = false, chunkIndex = 0, sessionId = "";
+let history = [];       // one entry per analysed chunk
+let lastLevel = null;
+
+function setStatus(msg, isError = false) {
+  $("status").textContent = msg;
+  $("status").className = "status" + (isError ? " error" : "");
+}
+
+// Short beep plus vibration when the verdict escalates to HIGH RISK.
+function alertHigh() {
+  if (navigator.vibrate) navigator.vibrate([250, 120, 250]);
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = 880; g.gain.value = 0.15;
+    o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.4);
+  } catch (e) { /* audio not allowed yet; vibration still works */ }
+}
+
+function pct(x) { return (x * 100).toFixed(0) + "%"; }
+
+function render(r) {
+  const f = r.final;
+  const banner = $("banner");
+  // The first chunks are averaged over fewer chunks, so numbers move until 3 chunks are in.
+  // Show a neutral "warming up" state instead of changing verdicts on screen.
+  const warm = r.chunk_index < 2;
+  if (warm) {
+    banner.className = "banner";
+    banner.innerHTML = `ANALYSING…<small>Warming up: the result stabilises after 3 chunks (about 15 seconds).</small>`;
+  } else {
+    banner.className = "banner " + (f.level === "LOW" ? "SAFE" : f.level === "MEDIUM" ? "SUSPICIOUS" : "HIGH");
+    banner.innerHTML = f.label + `<small>${f.message}</small>`;
+  }
+
+  // Label follows the smoothed (3-chunk average) score, not one raw chunk, so a single weak chunk cannot flip it.
+  $("voiceType").textContent = r.voice.smoothed_ai_probability >= 0.5 ? "AI-generated" : "Human";
+  $("aiNow").textContent = pct(r.voice.ai_probability);
+  $("aiSmooth").textContent = pct(r.voice.smoothed_ai_probability);
+  $("aiBar").style.width = (r.voice.smoothed_ai_probability * 100) + "%";
+
+  $("fraudLevel").textContent = r.fraud.risk_level;
+  $("fraudProb").textContent = pct(r.fraud.fraud_probability);
+  $("fraudBar").style.width = (r.fraud.fraud_probability * 100) + "%";
+
+  $("indicators").innerHTML = (r.fraud.indicators || []).map(i => `<span>${i}</span>`).join("");
+  $("transcript").textContent = r.transcript.rolling_text || "(no speech detected yet)";
+  $("reasons").textContent = f.reasons.length ? f.reasons.join(" · ") : "No risk signals so far";
+  $("message").textContent = f.message;
+
+  if (!warm && f.level === "HIGH" && lastLevel !== "HIGH") alertHigh();
+  if (!warm) lastLevel = f.level;
+
+  history.push({
+    chunk: r.chunk_index, time: new Date().toLocaleTimeString(), ai: r.voice.smoothed_ai_probability,
+    scam: r.fraud.fraud_probability, level: f.level, label: f.label,
+    text: r.transcript.chunk_text, latency_ms: r.latency_ms, raw: r
+  });
+  drawChart(); renderLog();
+  setStatus(`Chunk ${r.chunk_index} analysed in ${r.latency_ms} ms`);
+}
+
+function renderLog() {
+  if (!history.length) { $("log").innerHTML = '<div class="empty">No chunks analysed yet.</div>'; return; }
+  const rows = history.slice().reverse().map(h =>
+    `<tr><td>${h.time}</td><td>${h.chunk}</td><td>${pct(h.ai)}</td><td>${pct(h.scam)}</td>
+     <td><span class="pill ${h.level === "LOW" ? "SAFE" : h.level === "MEDIUM" ? "SUSPICIOUS" : "HIGH"}">${h.label}</span></td>
+     <td>${escapeHtml(h.text || "")}</td></tr>`).join("");
+  $("log").innerHTML = `<div style="overflow-x:auto"><table><tr><th>Time</th><th>#</th><th>AI</th><th>Scam</th><th>Verdict</th><th>Said</th></tr>${rows}</table></div>`;
+}
+
+function escapeHtml(s) { return s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+// Draws AI (purple) and scam (pink) probability over the call, with threshold lines.
+function drawChart() {
+  const c = $("chart"), ctx = c.getContext("2d");
+  const W = c.width, H = c.height, pad = 36;
+  ctx.clearRect(0, 0, W, H);
+  ctx.strokeStyle = "#334155"; ctx.fillStyle = "#94a3b8"; ctx.font = "20px system-ui";
+  [0, 0.5, 1].forEach(v => {
+    const y = H - pad - v * (H - 2 * pad);
+    ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(W - 10, y); ctx.stroke();
+    ctx.fillText(v.toFixed(1), 4, y + 6);
+  });
+  [[0.5, "#94a3b8"], [0.8, "#a78bfa"]].forEach(([v, col]) => {
+    const y = H - pad - v * (H - 2 * pad);
+    ctx.save(); ctx.setLineDash([8, 6]); ctx.strokeStyle = col;
+    ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(W - 10, y); ctx.stroke(); ctx.restore();
+  });
+  if (history.length < 1) { ctx.fillText("Chart fills in as chunks arrive", pad + 10, H / 2); return; }
+  const n = Math.max(history.length - 1, 1);
+  const x = i => pad + (history.length === 1 ? (W - pad - 10) / 2 : i * (W - pad - 10) / n);
+  const y = v => H - pad - v * (H - 2 * pad);
+  [["ai", "#a78bfa"], ["scam", "#f472b6"]].forEach(([key, col]) => {
+    ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.beginPath();
+    history.forEach((h, i) => i ? ctx.lineTo(x(i), y(h[key])) : ctx.moveTo(x(i), y(h[key])));
+    ctx.stroke();
+    history.forEach((h, i) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x(i), y(h[key]), 5, 0, 7); ctx.fill(); });
+  });
+}
+
+async function sendChunk(blob, name) {
+  const form = new FormData();
+  form.append("file", blob, name);
+  form.append("session_id", sessionId);
+  form.append("chunk_index", String(chunkIndex));
+  chunkIndex += 1;
+  try {
+    const res = await fetch(ENDPOINT, { method: "POST", body: form });
+    if (!res.ok) throw new Error("Server returned " + res.status);
+    render(await res.json());
+  } catch (e) {
+    setStatus("Analysis failed: " + e.message + ". Is the orchestrator running on port 9000?", true);
+  }
+}
+
+// Each clip is a complete recording, so the backend can decode it on its own.
+function recordClip(seconds) {
+  return new Promise(resolve => {
+    const parts = [];
+    const rec = new MediaRecorder(stream);
+    rec.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
+    rec.onstop = () => resolve(new Blob(parts, { type: rec.mimeType || "audio/webm" }));
+    rec.start();
+    setTimeout(() => rec.stop(), seconds * 1000);
+  });
+}
+
+async function liveLoop() {
+  while (running) {
+    const blob = await recordClip(CHUNK_SECONDS);
+    if (!running) break;
+    sendChunk(blob, "chunk.webm");   // not awaited, so recording continues during analysis
+  }
+}
+
+$("startBtn").onclick = async () => {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (e) {
+    setStatus("Microphone access denied. Allow it in the browser and try again.", true);
+    return;
+  }
+  sessionId = "call-" + Date.now();
+  chunkIndex = 0; lastLevel = null;
+  running = true;
+  $("startBtn").disabled = true; $("stopBtn").disabled = false;
+  $("banner").className = "banner";
+  $("banner").innerHTML = "Listening…<small>First result in about 5-7 seconds</small>";
+  setStatus("Recording.");
+  liveLoop();
+};
+
+$("stopBtn").onclick = () => {
+  running = false;
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  $("startBtn").disabled = false; $("stopBtn").disabled = true;
+  setStatus("Stopped. " + history.length + " chunks analysed.");
+};
+
+// Whole-file test: the file goes as one chunk. Useful for rehearsal and as a backup if the mic fails.
+$("fileInput").onchange = async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  sessionId = "file-" + Date.now(); chunkIndex = 0; lastLevel = null;
+  setStatus("Analysing " + file.name + "…");
+  await sendChunk(file, file.name);
+};
+
+$("exportBtn").onclick = () => {
+  if (!history.length) { setStatus("Nothing to export yet.", true); return; }
+  const blob = new Blob([JSON.stringify({ session: sessionId, exported: new Date().toISOString(), chunks: history.map(h => h.raw) }, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = (sessionId || "session") + ".json"; a.click();
+};
+
+$("resetBtn").onclick = () => {
+  if (running) return;
+  history = []; lastLevel = null;
+  drawChart(); renderLog();
+  $("banner").className = "banner"; $("banner").innerHTML = "Waiting to start<small>Press \"Start live analysis\" or test with a file</small>";
+  setStatus("Cleared.");
+};
+
+drawChart();
+</script>
+</body>
+</html>

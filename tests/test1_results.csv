@@ -1,0 +1,41 @@
+text,label,prob,risk
+bro someone called saying my sbi yono is blocked and asked me to read the 6 digit code from sms,1,0.9276,HIGH
+hello sir i am speaking from mumbai customs your parcel has illegal items pay 10000 now to cancel fir,1,0.9076,HIGH
+beta i am your dad's friend he just fainted near the office and i need 15k on this gpay number for hospital deposit,1,0.8082,HIGH
+maam your electricity bill was not updated on our server power will cut at 9:30 pm call this officer urgently,1,0.6961,MEDIUM
+hi we are from flipkart lucky draw team you won an iphone 15 just pay 1499 delivery charge to get it,1,0.7944,HIGH
+your credit card reward points worth rs 4800 will expire tonight share the otp we just sent to encash them,1,0.8776,HIGH
+sir this is fedex courier your package with your pan card is seized by narcotics stay on skype video call,1,0.8044,HIGH
+hey my phonepay is showing server down can you send 3000 to my landlord on this number i will return by evening,1,0.719,HIGH
+dear customer your sim card kyc is incomplete your number will stop working in 2 hours press 1 and verify,1,0.9385,HIGH
+congrats your resume is selected for wfh google maps review job earn 2000 daily message our hr on telegram,1,0.5091,MEDIUM
+calling from hdfc card protection unit someone tried to swipe 45000 tell me your cvv and otp to block the transaction,1,0.9567,HIGH
+sir an arrest warrant has been issued on your aadhaar number by cyber cell do not cut the call,1,0.8608,HIGH
+i accidentally sent 2000 rupees to your paytm instead of my sister please approve the request i sent to return it,1,0.9166,HIGH
+hello i am calling from army canteen we want to order 50 plates food scan this qr code and enter your upi pin to receive advance,1,0.6106,MEDIUM
+your fastag is blacklisted due to low balance click the link on whatsapp and enter netbanking details to activate,1,0.912,HIGH
+sir your son is caught by police with some bad boys if you pay 25000 right now we will let him go without case,1,0.8295,HIGH
+hello sir your lic policy bonus of 1.5 lakh is ready pay 3500 processing fee today to get it directly in bank,1,0.8302,HIGH
+we are calling from microsoft support your laptop is hacked download anydesk and tell me the 9 digit code,1,0.9034,HIGH
+your income tax refund of rs 18400 failed due to wrong account number tell me your debit card number to reprocess,1,0.9085,HIGH
+urgent call from gas agency your subsidy is stopped share the 4 digit code on your phone to link bank account,1,0.9713,HIGH
+are you coming to college today or taking leave for project work,0,0.0274,LOW
+bro send me the operating system lab manual pdf mam is asking for printouts,0,0.1653,LOW
+i left my charger in the library third floor can you check if its still on the table,0,0.0591,LOW
+lets go to the tapri outside gate after 4 pm lecture i need tea badly,0,0.0601,LOW
+mummy said to bring half kg paneer and dahi while coming back from tuition,0,0.2121,LOW
+did you push the updated frontend code to github or is it still on your local branch,0,0.2144,LOW
+wait near the metro station i am parking my activa will be there in 2 mins,0,0.1077,LOW
+that match yesterday was crazy mctominay literally saved the game in the last minute,0,0.1382,LOW
+my laptop fan is making a weird loud noise whenever i open android studio,0,0.2007,LOW
+Ask sir if we need hard binding or spiral binding for the seminar report tomorrow,0,0.0573,LOW
+i am ordering biryani from zomato do you want to add anything we have a coupon,0,0.4821,LOW
+sorry i missed your call i was sleeping after coming back from football practice,0,0.1242,LOW
+can we shift the group meeting to 9 pm tonight i have to go to market with mom,0,0.0781,LOW
+check the whatsapp group hod sent the final timetable for practical exams,0,0.095,LOW
+the wifi in our hostel is super slow today cant even load a youtube video properly,0,0.2033,LOW
+bro bring your blue pen tomorrow i always forget mine during internals,0,0.1701,LOW
+we reached the restaurant already where are you stuck in traffic,0,0.1231,LOW
+i finally solved that binary search leetcode problem without looking at the solution,0,0.4478,LOW
+happy birthday bhai party kab de raha hai tell me the time and place,0,0.1387,LOW
+remind me to fill petrol in the scooter before we leave for the ground,0,0.2562,LOW

@@ -1,0 +1,5 @@
+speech_source,clips_tested,detected_as_ai,detected_ai_pct
+Public dataset (real clips),1001,12,1.2
+Public dataset (fake clips),1003,995,99.2
+ElevenLabs clips,0,0,
+Coqui clips,32,31,96.9
